@@ -293,10 +293,14 @@ impl Colors {
     }
 
     pub fn colorize_using_path(&self, input: String, path: &Path, elem: &Elem) -> ColoredString {
-        let style_from_path = self.style_from_path(path);
-        match style_from_path {
-            Some(style_from_path) => style_from_path.apply(input),
-            None => self.colorize(input, elem),
+        self.style_using_path(path, elem).apply(input)
+    }
+
+    /// Resolve the style that `colorize_using_path` would apply, without applying it.
+    pub fn style_using_path(&self, path: &Path, elem: &Elem) -> ContentStyle {
+        match self.style_from_path(path) {
+            Some(style_from_path) => style_from_path,
+            None => self.style(elem),
         }
     }
 

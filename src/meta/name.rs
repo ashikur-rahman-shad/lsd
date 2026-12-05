@@ -1,4 +1,5 @@
 use crate::color::{ColoredString, Colors, Elem};
+use crossterm::style::{Color, ContentStyle, StyledContent, Stylize};
 use crate::flags::HyperlinkOption;
 use crate::icon::Icons;
 use crate::meta::filetype::FileType;
@@ -138,6 +139,53 @@ impl Name {
             }
             _ => name,
         }
+    }
+
+    /// Left / right half-circle glyphs (Nerd Font powerline extra symbols)
+    /// used to give directory names a rounded "chip" look.
+    pub const CHIP_LEFT: &'static str = "\u{e0b6}";
+    pub const CHIP_RIGHT: &'static str = "\u{e0b4}";
+
+    /// Render a directory name as a chip: a half circle on each side whose
+    /// foreground matches the name's background and whose background is
+    /// transparent (terminal default).
+    ///
+    /// If the resolved directory style has no background color, the
+    /// foreground color is promoted to the background (with black text) so
+    /// the chip is still visible. Non-directories and colorless output fall
+    /// back to the plain `render`.
+    pub fn render_chip(
+        &self,
+        colors: &Colors,
+        icons: &Icons,
+        display_option: &DisplayOption,
+        hyperlink: HyperlinkOption,
+        literal: bool,
+    ) -> Vec<ColoredString> {
+        let plain = self.render(colors, icons, display_option, hyperlink, literal);
+
+        let FileType::Directory { uid } = self.file_type else {
+            return vec![plain];
+        };
+
+        let mut style = colors.style_using_path(&self.path, &Elem::Dir { uid });
+        let chip_color = match (style.background_color, style.foreground_color) {
+            (Some(bg), _) if bg != Color::Reset => bg,
+            (_, Some(fg)) if fg != Color::Reset => {
+                style.background_color = Some(fg);
+                style.foreground_color = Some(Color::Black);
+                fg
+            }
+            _ => return vec![plain],
+        };
+
+        let cap_style = ContentStyle::default().with(chip_color);
+
+        vec![
+            StyledContent::new(cap_style, Self::CHIP_LEFT.to_string()),
+            StyledContent::new(style, plain.content().clone()),
+            StyledContent::new(cap_style, Self::CHIP_RIGHT.to_string()),
+        ]
     }
 
     pub fn render(

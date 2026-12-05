@@ -399,16 +399,14 @@ fn get_output(
                 None => colorize_missing("?"),
             }),
             Block::Name => {
-                block_vec.extend([
-                    meta.name.render(
-                        colors,
-                        icons,
-                        display_option,
-                        flags.hyperlink,
-                        flags.literal.0,
-                    ),
-                    meta.indicator.render(flags),
-                ]);
+                block_vec.extend(meta.name.render_chip(
+                    colors,
+                    icons,
+                    display_option,
+                    flags.hyperlink,
+                    flags.literal.0,
+                ));
+                block_vec.push(meta.indicator.render(flags));
                 if !(flags.no_symlink.0 || flags.dereference.0 || flags.layout == Layout::Grid) {
                     block_vec.push(meta.symlink.render(colors, flags))
                 }
